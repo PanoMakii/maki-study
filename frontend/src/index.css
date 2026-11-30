@@ -178,3 +178,62 @@
   color: #EFECE6 !important;
   border-color: #443D35 !important;
 }
+
+.night-mode .bg-\[\#EFE6D5\],
+.night-mode .bg-\[\#EFE6D5\]\/60 {
+  background-color: #26221D !important;
+}
+
+.night-mode .bg-\[\#FFFDF9\]\/80,
+.night-mode .bg-\[\#FFFDF9\] {
+  background-color: #23201C !important;
+}
+
+.night-mode .border-\[\#D5CBB8\] {
+  border-color: #3E3831 !important;
+}
+
+.night-mode .bg-\[\#FEF08A\]\/40,
+.night-mode .bg-\[\#FEF9C3\] {
+  background-color: #29241B !important;
+}
+
+.night-mode .bg-amber-50,
+.night-mode .bg-amber-50\/70,
+.night-mode .bg-amber-100 {
+  background-color: #29231A !important;
+  border-color: #4A3E2A !important;
+}
+
+.night-mode .text-amber-900,
+.night-mode .text-amber-950 {
+  color: #F3E5D0 !important;
+}
+
+.night-mode .bg-emerald-50,
+.night-mode .bg-emerald-50\/50,
+.night-mode .bg-emerald-50\/30,
+.night-mode .bg-emerald-100 {
+  background-color: #17281D !important;
+  border-color: #234D30 !important;
+}
+
+.night-mode .text-emerald-700,
+.night-mode .text-emerald-800 {
+  color: #8AE6A8 !important;
+}
+
+.night-mode .bg-red-50,
+.night-mode .bg-red-50\/50,
+.night-mode .bg-rose-50,
+.night-mode .bg-rose-50\/40 {
+  background-color: #2A1717 !important;
+  border-color: #4D2323 !important;
+}
+
+.night-mode .text-red-700,
+.night-mode .text-rose-700,
+.night-mode .text-rose-800,
+.night-mode .text-rose-900 {
+  color: #FFA5A5 !important;
+}

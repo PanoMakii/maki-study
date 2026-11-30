@@ -32,7 +32,7 @@ export const PracticeHub: React.FC<PracticeHubProps> = ({
   const [subTab, setSubTab] = useState<'exam' | 'flashcards' | 'quiz' | 'spotters' | 'examiner'>(defaultSubTab);
 
   const subTabs = [
-    { id: 'exam' as const, label: 'CBT Exam Hall' },
+    { id: 'exam' as const, label: 'Exam Hall (Paper I & II)' },
     { id: 'spotters' as const, label: 'Bell-Ringer Spotters' },
     { id: 'flashcards' as const, label: 'Flashcards' },
     { id: 'quiz' as const, label: 'Topic Quiz' },
