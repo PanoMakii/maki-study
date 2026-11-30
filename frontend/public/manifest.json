@@ -1,0 +1,17 @@
+{
+  "name": "MAKI Study — Academic Notebook",
+  "short_name": "MAKI Study",
+  "description": "Personal Academic Notebook & Examination Preparation System for Medical Radiography",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF6EE",
+  "theme_color": "#8B5A2B",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

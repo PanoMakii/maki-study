@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+*.egg-info/
+.pytest_cache/
+
+# Environment Variables & Secrets (CRITICAL: Never commit API keys)
+.env
+.env.*
+backend/.env
+backend/.env.*
+!.env.example
+!backend/.env.example
+
+# Database Runtime Journals (keep main database, ignore transient WAL/journal)
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Data Vault & Media (Ignore large multi-megabyte PDFs and raw extracts)
+data/academic_vault/*
+!data/academic_vault/.gitkeep
+data/extracted_images/*
+!data/extracted_images/.gitkeep
+data/exported_pdfs/*
+!data/exported_pdfs/.gitkeep
+
+# Node / Frontend
+node_modules/
+frontend/node_modules/
+dist/
+frontend/dist/
+build/
+.npm
+.vite
+frontend/.vite/
+
+# IDE & OS
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db

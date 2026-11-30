@@ -1,0 +1,180 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Realistic Academic Lined Paper Styling */
+.notebook-page {
+  background-color: #FAF6EE;
+  background-image: 
+    linear-gradient(#E2D9C8 1px, transparent 1px);
+  background-size: 100% 2.25rem;
+  background-position: 0 1.25rem;
+  position: relative;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+}
+
+/* Margin Red Line */
+.notebook-page::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3.5rem;
+  width: 2px;
+  background-color: #E09891;
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+@media (max-width: 640px) {
+  .notebook-page::before {
+    left: 1.5rem;
+  }
+}
+
+/* Spiral Bound Rings Effect */
+.spiral-spine {
+  background: repeating-linear-gradient(
+    to bottom,
+    #CBD5E1 0px,
+    #94A3B8 6px,
+    #475569 10px,
+    #94A3B8 14px,
+    #CBD5E1 20px,
+    transparent 20px,
+    transparent 36px
+  );
+  width: 22px;
+}
+
+/* Custom Highlight Markers */
+.highlight-exam {
+  background: linear-gradient(104deg, rgba(254,240,138,0) 0.9%, rgba(254,240,138,0.85) 2.4%, rgba(254,240,138,0.7) 98%);
+  padding: 0.1em 0.3em;
+  border-radius: 3px;
+}
+
+.highlight-def {
+  background: linear-gradient(104deg, rgba(187,247,208,0) 0.9%, rgba(187,247,208,0.85) 2.4%, rgba(187,247,208,0.7) 98%);
+  padding: 0.1em 0.3em;
+  border-radius: 3px;
+}
+
+/* Handwritten sticky annotation */
+.sticky-note {
+  background-color: #FEF9C3;
+  box-shadow: 2px 4px 8px rgba(0,0,0,0.06);
+  transform: rotate(-1deg);
+  border-left: 4px solid #FACC15;
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #F4EEE0;
+}
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+/* Parchment Night Mode (Warm Charcoal & Low-Eye-Strain Aged Ink) */
+.night-mode {
+  --bg-primary: #141210;
+  --bg-card: #211E1A;
+  --bg-card-alt: #292520;
+  --border-color: #38332E;
+  --text-main: #EFECE6;
+  --text-muted: #A39D93;
+}
+
+.night-mode ::-webkit-scrollbar-track {
+  background: #1A1715;
+}
+.night-mode ::-webkit-scrollbar-thumb {
+  background: #3D3730;
+}
+.night-mode ::-webkit-scrollbar-thumb:hover {
+  background: #574F45;
+}
+
+.night-mode .notebook-page {
+  background-color: #1F1C18 !important;
+  background-image: linear-gradient(#2D2823 1px, transparent 1px) !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5) !important;
+}
+
+.night-mode .notebook-page::before {
+  background-color: #6E3530 !important;
+  opacity: 0.6 !important;
+}
+
+.night-mode .sticky-note {
+  background-color: #29241B !important;
+  border-left-color: #D49B5E !important;
+  color: #EFECE6 !important;
+}
+
+.night-mode .bg-\[\#F0EDE6\] {
+  background-color: #141210 !important;
+}
+
+.night-mode .bg-\[\#FAF6EE\] {
+  background-color: #1E1B17 !important;
+}
+
+.night-mode .bg-\[\#FBF8F2\] {
+  background-color: #181512 !important;
+}
+
+.night-mode .bg-white {
+  background-color: #23201C !important;
+}
+
+.night-mode .border-\[\#E2D9C8\] {
+  border-color: #36302A !important;
+}
+
+.night-mode .border-\[\#CBD5E1\] {
+  border-color: #3E3831 !important;
+}
+
+.night-mode .border-\[\#F4EEE0\] {
+  border-color: #2B2621 !important;
+}
+
+.night-mode .text-ink-black {
+  color: #EFECE6 !important;
+}
+
+.night-mode .text-ink-pencil {
+  color: #A39D93 !important;
+}
+
+.night-mode .text-ink-pen {
+  color: #D6D0C5 !important;
+}
+
+.night-mode header {
+  background-color: #181512 !important;
+  border-color: #36302A !important;
+}
+
+.night-mode nav {
+  background-color: #181512 !important;
+  border-color: #36302A !important;
+}
+
+.night-mode select,
+.night-mode input,
+.night-mode textarea {
+  background-color: #26221D !important;
+  color: #EFECE6 !important;
+  border-color: #443D35 !important;
+}
