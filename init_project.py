@@ -1,7 +1,7 @@
 import os
 from pathlib import Path
 
-base = Path(r"C:\Users\Abdulmalik\Desktop\maki-study")
+base = Path(__file__).resolve().parent
 
 directories = [
     base / "backend" / "app" / "models",

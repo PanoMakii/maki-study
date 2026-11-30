@@ -5,9 +5,9 @@ import hashlib
 import time
 from pathlib import Path
 
-BASE_DIR = Path(r"C:\Users\Abdulmalik\Desktop\maki-study")
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
 VAULT_DIR = BASE_DIR / "data" / "academic_vault"
-INVENTORY_PATH = Path(r"C:\Users\Abdulmalik\.gemini\antigravity\brain\96568d36-798d-47f4-82dd-0192fa483330\scratch\academic_inventory.json")
+INVENTORY_PATH = BASE_DIR / "data" / "vault_manifest.json"
 MANIFEST_PATH = BASE_DIR / "data" / "vault_manifest.json"
 
 def calculate_sha256(filepath: Path) -> str:

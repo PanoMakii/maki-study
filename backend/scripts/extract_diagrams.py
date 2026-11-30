@@ -7,7 +7,7 @@ from pathlib import Path
 from PIL import Image
 import pymupdf
 
-BASE_DIR = Path(r"C:\Users\Abdulmalik\Desktop\maki-study\backend")
+BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
 from app.database import get_db_connection

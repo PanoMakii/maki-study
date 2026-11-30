@@ -1,7 +1,7 @@
 import sqlite3
 from pathlib import Path
 
-db_path = Path(r"C:\Users\Abdulmalik\Desktop\maki-study\data\db\maki_study.db")
+db_path = Path(__file__).resolve().parent.parent.parent / "data" / "db" / "maki_study.db"
 conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
 
 docs = conn.execute("SELECT file_name, file_extension, extraction_status, page_or_slide_count, extracted_text_length FROM documents").fetchall()

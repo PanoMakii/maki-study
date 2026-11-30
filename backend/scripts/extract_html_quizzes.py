@@ -6,12 +6,12 @@ import uuid
 import hashlib
 from pathlib import Path
 
-BASE_DIR = Path(r"C:\Users\Abdulmalik\Desktop\maki-study\backend")
+BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
 from app.database import get_db_connection
 
-VAULT_DIR = Path(r"C:\Users\Abdulmalik\Desktop\maki-study\data\academic_vault")
+VAULT_DIR = BASE_DIR.parent / "data" / "academic_vault"
 
 HTML_QUIZ_FILES = [
     {

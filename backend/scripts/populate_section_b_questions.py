@@ -8,7 +8,7 @@ import json
 import uuid
 from pathlib import Path
 
-DB_PATH = Path(r"C:\Users\Abdulmalik\Desktop\maki-study\data\db\maki_study.db")
+DB_PATH = Path(__file__).resolve().parent.parent.parent / "data" / "db" / "maki_study.db"
 
 QUESTIONS = [
     # ----------------------------------------------------

@@ -1,7 +1,7 @@
 import os
 from pathlib import Path
 
-vault = Path(r"C:\Users\Abdulmalik\Desktop\maki-study\data\academic_vault")
+vault = Path(__file__).resolve().parent.parent.parent / "data" / "academic_vault"
 files = [f for f in vault.rglob("*") if f.is_file() and f.name != ".gitkeep"]
 total_bytes = sum(f.stat().st_size for f in files)
 
