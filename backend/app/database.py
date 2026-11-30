@@ -14,9 +14,12 @@ def get_db_connection() -> sqlite3.Connection:
     conn = sqlite3.connect(str(settings.DATABASE_PATH), timeout=20.0)
     conn.row_factory = sqlite3.Row
     # Enable WAL mode for high performance and concurrent reads/writes
-    conn.execute("PRAGMA journal_mode=WAL;")
-    conn.execute("PRAGMA foreign_keys=ON;")
-    conn.execute("PRAGMA synchronous=NORMAL;")
+    try:
+        conn.execute("PRAGMA journal_mode=WAL;")
+        conn.execute("PRAGMA foreign_keys=ON;")
+        conn.execute("PRAGMA synchronous=NORMAL;")
+    except sqlite3.OperationalError:
+        pass
     return conn
 
 def init_database():

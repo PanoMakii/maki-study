@@ -38,12 +38,39 @@ class Settings:
     EXTRACTED_IMAGES_PATH: Path = DATA_DIR / "extracted_images"
     EXPORT_PDF_PATH: Path = DATA_DIR / "exported_pdfs"
 
+    def __init__(self):
+        # Fallback for DATABASE_PATH if running in isolated backend folder (e.g. Vercel services)
+        if not self.DATABASE_PATH.exists():
+            local_backend_db = BASE_DIR / "data" / "db" / "maki_study.db"
+            if local_backend_db.exists():
+                self.DATA_DIR = BASE_DIR / "data"
+                self.DATABASE_PATH = local_backend_db
+                self.ACADEMIC_VAULT_PATH = self.DATA_DIR / "academic_vault"
+                self.EXTRACTED_IMAGES_PATH = self.DATA_DIR / "extracted_images"
+                self.EXPORT_PDF_PATH = self.DATA_DIR / "exported_pdfs"
+
+        # On Vercel / Serverless environments, copy database to /tmp for read/write support
+        if os.getenv("VERCEL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME"):
+            tmp_db = Path("/tmp/maki_study.db")
+            if not tmp_db.exists() and self.DATABASE_PATH.exists():
+                try:
+                    import shutil
+                    shutil.copy2(self.DATABASE_PATH, tmp_db)
+                except Exception:
+                    pass
+            if tmp_db.exists():
+                self.DATABASE_PATH = tmp_db
+            self.EXPORT_PDF_PATH = Path("/tmp/exported_pdfs")
+
     def ensure_directories(self):
-        self.DATA_DIR.mkdir(parents=True, exist_ok=True)
-        self.DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True)
-        self.ACADEMIC_VAULT_PATH.mkdir(parents=True, exist_ok=True)
-        self.EXTRACTED_IMAGES_PATH.mkdir(parents=True, exist_ok=True)
-        self.EXPORT_PDF_PATH.mkdir(parents=True, exist_ok=True)
+        try:
+            self.DATA_DIR.mkdir(parents=True, exist_ok=True)
+            self.DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True)
+            self.ACADEMIC_VAULT_PATH.mkdir(parents=True, exist_ok=True)
+            self.EXTRACTED_IMAGES_PATH.mkdir(parents=True, exist_ok=True)
+            self.EXPORT_PDF_PATH.mkdir(parents=True, exist_ok=True)
+        except (OSError, PermissionError):
+            pass
 
 settings = Settings()
 settings.ensure_directories()
