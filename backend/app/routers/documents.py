@@ -124,3 +124,82 @@ def stream_document_pdf(document_id: str, download: bool = False):
         return RedirectResponse(url=target_url)
 
     raise HTTPException(status_code=404, detail=f"File not found on disk at {file_path}")
+
+
+@router.get("/{document_id}/text")
+def get_document_text_for_tts(document_id: str) -> Dict[str, Any]:
+    """Returns structured extracted text chunks for Text-to-Speech narration of PDFs, slides, and DOCX files."""
+    conn = get_db_connection()
+    doc = conn.execute(
+        "SELECT id, file_name, file_extension, topic_id, course_id FROM documents WHERE id = ?",
+        (document_id,),
+    ).fetchone()
+    if not doc:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Document not found")
+
+    sections = conn.execute(
+        """
+        SELECT section_title, page_number, slide_number, content
+        FROM document_sections
+        WHERE document_id = ?
+        ORDER BY COALESCE(page_number, 0), COALESCE(slide_number, 0), id
+        LIMIT 120
+        """,
+        (document_id,),
+    ).fetchall()
+
+    # Fallback to topic sections or cached lesson if doc itself was cloud-only (>20MB textbook)
+    if not sections and doc["topic_id"]:
+        sections = conn.execute(
+            """
+            SELECT section_title, page_number, slide_number, content
+            FROM document_sections
+            WHERE topic_id = ?
+            ORDER BY COALESCE(page_number, 0), COALESCE(slide_number, 0), id
+            LIMIT 80
+            """,
+            (doc["topic_id"],),
+        ).fetchall()
+
+    lesson = None
+    if not sections and doc["topic_id"]:
+        lesson = conn.execute(
+            "SELECT title, introduction, foundation_concepts, quick_revision_summary, detailed_notes_markdown FROM generated_lessons WHERE topic_id = ?",
+            (doc["topic_id"],),
+        ).fetchone()
+
+    conn.close()
+
+    chunks: List[Dict[str, Any]] = []
+    for idx, s in enumerate(sections, 1):
+        label = s["section_title"] or (
+            f"Slide {s['slide_number']}" if s["slide_number"] else f"Page {s['page_number']}" if s["page_number"] else f"Section {idx}"
+        )
+        txt = (s["content"] or "").strip()
+        if txt:
+            chunks.append({"label": label, "text": txt})
+
+    if not chunks and lesson:
+        for label, txt in [
+            ("Introduction", lesson["introduction"]),
+            ("Foundation Concepts", lesson["foundation_concepts"]),
+            ("Quick Revision Summary", lesson["quick_revision_summary"]),
+            ("Study Notes", lesson["detailed_notes_markdown"]),
+        ]:
+            if txt:
+                chunks.append({"label": label, "text": txt.replace("#", "").replace("*", "")})
+
+    if not chunks:
+        chunks.append({
+            "label": doc["file_name"],
+            "text": f"Opened {doc['file_name']}. This large textbook is streamed live from Google Drive. Use the topic notes or cram sheets to study its extracted summaries aloud.",
+        })
+
+    return {
+        "document_id": doc["id"],
+        "file_name": doc["file_name"],
+        "file_extension": doc["file_extension"],
+        "chunks": chunks,
+        "total_chunks": len(chunks),
+    }

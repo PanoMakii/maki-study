@@ -150,8 +150,8 @@ export const CourseList: React.FC<CourseListProps> = ({
                       e.stopPropagation();
                       onSelectTopic(t.id, true);
                     }}
-                    className="px-2.5 py-1 bg-[#EFE6D5] hover:bg-[#E2D9C8] text-ink-black text-xs font-semibold rounded-md transition"
-                    title="Open original Google Drive PDF / Document"
+                    className="px-2.5 py-1 bg-[#EFE6D5] hover:bg-[#E2D9C8] text-ink-black text-xs font-semibold rounded-md transition cursor-pointer"
+                    title="Open PDF / Slide / DOCX in PDFs Reader"
                   >
                     Read PDF
                   </button>
@@ -161,9 +161,9 @@ export const CourseList: React.FC<CourseListProps> = ({
                       e.stopPropagation();
                       onSelectTopic(t.id, false);
                     }}
-                    className="px-2.5 py-1 bg-[#8B5A2B] hover:bg-[#704214] text-white text-xs font-semibold rounded-md transition shadow-xs"
+                    className="px-2.5 py-1 bg-[#8B5A2B] hover:bg-[#704214] text-white text-xs font-semibold rounded-md transition shadow-xs cursor-pointer"
                   >
-                    Notes
+                    Notebook
                   </button>
                 </div>
               </div>

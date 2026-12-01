@@ -194,8 +194,38 @@ def test_full_system():
     assert len(rdg203_docs) >= 5, f"Expected >=5 RDG 203 PDFs, got {len(rdg203_docs)}"
     print(f" [✓] Google Drive Reader API: {len(docs_list)} Drive documents linked ({len(rdg203_docs)} in RDG 203)")
 
+    # 16. Test TTS Document Text Endpoint & Cram Sheets
+    res_tts = client.get(f"/api/documents/{rdg203_docs[0]['id']}/text")
+    assert res_tts.status_code == 200
+    assert res_tts.json()["total_chunks"] >= 1
+
+    res_cram = client.get("/api/lessons/cram-sheets")
+    assert res_cram.status_code == 200
+    assert len(res_cram.json()) >= 10
+    print(f" [✓] PDFs Text-to-Speech & Cram Sheets API: {len(res_cram.json())} cram sheets ready")
+
+    # 17. Test Failed & Flagged Exam Questions -> My Mistakes & Resolve + Google Auth Sync
+    flagged_q = exam_all["questions"][0]
+    res_flag_sub = client.post("/api/exams/submit", json={
+        "course_id": "course_all",
+        "exam_title": "Flagged & Mistake Verification",
+        "duration_minutes": 10,
+        "answers": [{"question_id": flagged_q["id"], "user_answer": flagged_q["correct_answer"]}],
+        "flagged_ids": [flagged_q["id"]]
+    })
+    assert res_flag_sub.status_code == 200
+    mistakes_after = client.get("/api/mistakes").json()
+    matched_m = [m for m in mistakes_after if m["question_id"] == flagged_q["id"]]
+    assert len(matched_m) == 1 and matched_m[0]["is_resolved"] == 0
+    res_resolve = client.post(f"/api/mistakes/{matched_m[0]['id']}/resolve")
+    assert res_resolve.status_code == 200 and res_resolve.json()["is_resolved"] is True
+
+    res_auth = client.post("/api/auth/google", json={"email": "verify_test@gmail.com", "name": "MAKI Verify"})
+    assert res_auth.status_code == 200 and "token" in res_auth.json()
+    print(f" [✓] Flagged->Mistakes Resolution & Google Sync API: Verified cleanly")
+
     print("\n==================================================")
-    print("     ALL 15 SUBSYSTEM VERIFICATIONS PASSED!      ")
+    print("     ALL 17 SUBSYSTEM VERIFICATIONS PASSED!      ")
     print("==================================================")
 
 if __name__ == "__main__":

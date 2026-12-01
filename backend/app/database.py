@@ -281,6 +281,24 @@ def init_database():
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
 
+    -- 16. Authenticated Google Users & Progress Sync
+    CREATE TABLE IF NOT EXISTS users (
+        id TEXT PRIMARY KEY,
+        email TEXT NOT NULL UNIQUE,
+        name TEXT,
+        picture TEXT,
+        auth_provider TEXT DEFAULT 'google',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        last_login_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS user_progress (
+        user_id TEXT PRIMARY KEY,
+        progress_json TEXT NOT NULL,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
     -- Indexes for high-speed queries
     CREATE INDEX IF NOT EXISTS idx_topics_course ON topics(course_id);
     CREATE INDEX IF NOT EXISTS idx_topics_status ON topics(status);

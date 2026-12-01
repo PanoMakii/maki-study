@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   XCircle,
   Flag,
+  Lightbulb,
   ArrowRight,
   ArrowLeft,
   RotateCcw,
@@ -21,12 +22,14 @@ interface ExamSimulatorViewProps {
   courses: Course[];
   onOpenNotebookTopic?: (topicId: string) => void;
   onOpenMistakes?: () => void;
+  onExamSubmitted?: () => void;
 }
 
 export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
   courses,
   onOpenNotebookTopic,
-  onOpenMistakes
+  onOpenMistakes,
+  onExamSubmitted
 }) => {
   // Mode: 'setup' | 'in_exam' | 'results'
   const [mode, setMode] = useState<'setup' | 'in_exam' | 'results'>('setup');
@@ -36,7 +39,7 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
   // Setup state
   const [selectedCourseId, setSelectedCourseId] = useState<string>('all');
   const [examMode, setExamMode] = useState<'cbt' | 'written'>('cbt');
-  const [questionCount, setQuestionCount] = useState<number>(20);
+  const [questionCount, setQuestionCount] = useState<number>(30);
   const [durationMinutes, setDurationMinutes] = useState<number>(30);
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
 
@@ -45,6 +48,9 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
   const [currentQuestionIdx, setCurrentQuestionIdx] = useState<number>(0);
   const [answers, setAnswers] = useState<Record<string, string>>({}); // { question_id: user_answer }
   const [flagged, setFlagged] = useState<Record<string, boolean>>({}); // { question_id: true }
+  const [hintsRemaining, setHintsRemaining] = useState<number>(3);
+  const [usedHints, setUsedHints] = useState<Record<string, string>>({});
+  const [eliminatedOptions, setEliminatedOptions] = useState<Record<string, string[]>>({});
   const [secondsRemaining, setSecondsRemaining] = useState<number>(1800);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [showConfirmModal, setShowConfirmModal] = useState<boolean>(false);
@@ -100,6 +106,9 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
       setSecondsRemaining(session.duration_minutes * 60);
       setAnswers({});
       setFlagged({});
+      setHintsRemaining(3);
+      setUsedHints({});
+      setEliminatedOptions({});
       setCurrentQuestionIdx(0);
       setMode('in_exam');
     } catch (e) {
@@ -132,6 +141,32 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
     }));
   };
 
+  const handleUseHint = (q: any) => {
+    if (usedHints[q.id] || hintsRemaining <= 0) return;
+
+    let hintText = `Focus Area: ${q.topic_title || 'Core Radiography'}.`;
+    if (q.options && q.options.length >= 3) {
+      const wrongOpts = q.options.filter(
+        (opt: string) =>
+          opt.trim().toLowerCase() !== (q.correct_answer || '').trim().toLowerCase() &&
+          opt.slice(0, 2).toLowerCase() !== (q.correct_answer || '').slice(0, 2).toLowerCase()
+      );
+      const eliminated = wrongOpts.slice(0, 2);
+      setEliminatedOptions(prev => ({ ...prev, [q.id]: eliminated }));
+      const expWords = (q.explanation || '').split('. ')[0];
+      hintText = expWords
+        ? `2 incorrect options eliminated. Clue: ${expWords.slice(0, 120)}${expWords.length > 120 ? '...' : ''}`
+        : `2 incorrect options have been eliminated for you. Compare the remaining choices carefully.`;
+    } else if (q.marking_rubric && q.marking_rubric.length > 0) {
+      hintText = `Marking Point Hint: Ensure you explain — ${q.marking_rubric[0]}`;
+    } else if (q.explanation) {
+      hintText = `Key Concept Clue: ${q.explanation.slice(0, 140)}...`;
+    }
+
+    setUsedHints(prev => ({ ...prev, [q.id]: hintText }));
+    setHintsRemaining(prev => Math.max(0, prev - 1));
+  };
+
   const handleAutoSubmit = async () => {
     alert('Time has expired! Submitting your examination now...');
     await performSubmission();
@@ -145,18 +180,21 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
         question_id: q.id,
         user_answer: answers[q.id] || ''
       }));
+      const flaggedIds = Object.keys(flagged).filter(k => flagged[k]);
 
       const res = await api.submitMockExam(
         examSession.course_id,
         `${examSession.course_code} Examination Simulation`,
         examSession.duration_minutes,
-        formattedAnswers
+        formattedAnswers,
+        flaggedIds
       );
 
       setExamResult(res);
       setMode('results');
       setShowConfirmModal(false);
       loadHistory();
+      onExamSubmitted?.();
     } catch (e) {
       console.error('Failed to submit exam', e);
       alert('Error submitting exam. Please try again.');
@@ -219,7 +257,7 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
                 type="button"
                 onClick={() => {
                   setExamMode('cbt');
-                  setQuestionCount(20);
+                  setQuestionCount(30);
                   setDurationMinutes(30);
                 }}
                 className={`px-3 py-1 text-xs font-bold rounded-lg transition ${
@@ -274,7 +312,7 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
                 Number of Questions
               </label>
               <div className="grid grid-cols-4 gap-2">
-                {(examMode === 'cbt' ? [10, 20, 30, 40] : [2, 3, 5, 8]).map(cnt => (
+                {(examMode === 'cbt' ? [10, 30, 50, 100] : [2, 3, 5, 8]).map(cnt => (
                   <button
                     key={cnt}
                     type="button"
@@ -547,48 +585,83 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
           {/* Right Area: Main Question Card */}
           <div className="bg-white p-6 sm:p-8 rounded-2xl border border-[#E2D9C8] shadow-sm lg:col-span-3 space-y-6 flex flex-col justify-between min-h-[500px]">
             <div className="space-y-6">
-              {/* Question Header & Flag Toggle */}
-              <div className="flex items-center justify-between border-b border-[#F4EEE0] pb-3">
+              {/* Question Header, 3 Hints & Flag Toggle */}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F4EEE0] pb-3">
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-bold px-2 py-0.5 rounded bg-[#FAF6EE] text-[#8B5A2B] border border-[#E2D9C8]">
                     Q{currentQuestionIdx + 1} of {totalQ}
                   </span>
-                  <span className="text-xs text-ink-pencil font-medium">
-                    {currentQ.topic_id || 'Core Radiography'}
+                  <span className="text-xs text-ink-pencil font-medium truncate max-w-[200px]">
+                    {(currentQ as any).topic_title || currentQ.topic_id || 'Core Radiography'}
                   </span>
                 </div>
 
-                <button
-                  onClick={() => handleToggleFlag(currentQ.id)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
-                    isCurrentFlagged
-                      ? 'bg-amber-100 text-amber-800 border-amber-300'
-                      : 'bg-white text-ink-pencil border-[#CBD5E1] hover:text-ink-black'
-                  }`}
-                >
-                  <Flag className={`w-3.5 h-3.5 ${isCurrentFlagged ? 'fill-amber-600 text-amber-600' : ''}`} />
-                  <span>{isCurrentFlagged ? 'Flagged for Review' : 'Flag Question'}</span>
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleUseHint(currentQ)}
+                    disabled={!!usedHints[currentQ.id] || hintsRemaining <= 0}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer disabled:opacity-40 ${
+                      usedHints[currentQ.id]
+                        ? 'bg-amber-50 text-amber-800 border-amber-300'
+                        : 'bg-white text-ink-black border-[#CBD5E1] hover:bg-[#FAF6EE]'
+                    }`}
+                    title="Use 1 of 3 hints to eliminate 2 wrong choices or reveal a clue"
+                  >
+                    <Lightbulb className="w-3.5 h-3.5 text-amber-600" />
+                    <span>{usedHints[currentQ.id] ? 'Hint Used' : `Hint (${hintsRemaining} left)`}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleToggleFlag(currentQ.id)}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer ${
+                      isCurrentFlagged
+                        ? 'bg-amber-100 text-amber-800 border-amber-300'
+                        : 'bg-white text-ink-pencil border-[#CBD5E1] hover:text-ink-black'
+                    }`}
+                    title="Flagged questions are saved to My Mistakes for later resolution"
+                  >
+                    <Flag className={`w-3.5 h-3.5 ${isCurrentFlagged ? 'fill-amber-600 text-amber-600' : ''}`} />
+                    <span>{isCurrentFlagged ? 'Flagged' : 'Flag'}</span>
+                  </button>
+                </div>
               </div>
 
               {/* Question Text */}
-              <div className="text-base sm:text-lg font-serif text-ink-black leading-relaxed font-medium">
+              <div className="text-base sm:text-lg font-serif text-ink-black leading-relaxed font-medium whitespace-pre-wrap">
                 {currentQ.question_text}
               </div>
+
+              {/* Active Hint Box */}
+              {usedHints[currentQ.id] && (
+                <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 font-sans flex items-start gap-2">
+                  <Lightbulb className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                  <div>
+                    <span className="font-bold">Hint: </span>
+                    <span>{usedHints[currentQ.id]}</span>
+                  </div>
+                </div>
+              )}
 
               {/* Options List */}
               <div className="space-y-3 pt-2">
                 {currentQ.options && currentQ.options.length > 0 ? (
                   currentQ.options.map((opt, oIdx) => {
                     const isSelected = currentAnswer === opt;
+                    const isEliminated = (eliminatedOptions[currentQ.id] || []).includes(opt);
                     return (
                       <label
                         key={oIdx}
-                        onClick={() => handleSelectOption(currentQ.id, opt)}
-                        className={`w-full p-4 rounded-xl border flex items-center gap-3.5 cursor-pointer transition ${
-                          isSelected
-                            ? 'bg-[#8B5A2B]/10 border-[#8B5A2B] text-ink-black font-semibold shadow-xs'
-                            : 'bg-[#FAF6EE]/50 border-[#E2D9C8] text-ink-pencil hover:bg-[#FAF6EE] hover:text-ink-black'
+                        onClick={() => {
+                          if (!isEliminated) handleSelectOption(currentQ.id, opt);
+                        }}
+                        className={`w-full p-4 rounded-xl border flex items-center gap-3.5 transition ${
+                          isEliminated
+                            ? 'opacity-35 line-through bg-stone-100 border-stone-200 cursor-not-allowed'
+                            : isSelected
+                            ? 'bg-[#8B5A2B]/10 border-[#8B5A2B] text-ink-black font-semibold shadow-xs cursor-pointer'
+                            : 'bg-[#FAF6EE]/50 border-[#E2D9C8] text-ink-pencil hover:bg-[#FAF6EE] hover:text-ink-black cursor-pointer'
                         }`}
                       >
                         <div
@@ -805,7 +878,7 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
             <div className="flex items-center gap-2">
               <Award className="w-4 h-4 text-amber-700 shrink-0" />
               <span>
-                All incorrect questions were automatically logged to your <b>My Mistakes Notebook</b> for spaced repetition.
+                All incorrect and flagged questions were automatically saved to your <b>My Mistakes</b> tab so you can review and resolve them later.
               </span>
             </div>
             {onOpenMistakes && (
@@ -918,11 +991,11 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
                     </div>
                   )}
 
-                  {/* Explanation / Mnemonic */}
+                  {/* Explanation */}
                   {r.explanation && (
                     <div className="p-3 bg-[#FAF6EE] rounded-lg border border-[#E2D9C8] text-xs text-ink-black space-y-1">
                       <div className="text-[10px] font-bold text-[#8B5A2B] uppercase tracking-wider">
-                        Academic Explanation &amp; Lecturer Mnemonic
+                        Explanation
                       </div>
                       <div className="leading-relaxed font-sans">{r.explanation}</div>
                     </div>

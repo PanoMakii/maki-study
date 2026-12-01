@@ -30,6 +30,10 @@ class Settings:
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
     GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
     GEMINI_RATE_LIMIT_RPM: int = 12  # Below 15 RPM free limit
+
+    # Google Sign-In & Sync Auth
+    GOOGLE_CLIENT_ID: str = os.getenv("GOOGLE_CLIENT_ID", "")
+    AUTH_SECRET: str = os.getenv("AUTH_SECRET", "maki_study_local_sync_secret_2026")
     
     # Paths
     DATA_DIR: Path = PROJECT_ROOT / "data"

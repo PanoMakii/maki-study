@@ -19,6 +19,7 @@ class SubmitExamRequest(BaseModel):
     exam_title: str
     duration_minutes: int
     answers: List[Dict[str, Any]] # [{"question_id": str, "user_answer": str}]
+    flagged_ids: Optional[List[str]] = []
 
 @router.post("/generate")
 def generate_mock_exam(payload: GenerateExamRequest) -> Dict[str, Any]:
@@ -137,10 +138,12 @@ def submit_mock_exam(payload: SubmitExamRequest) -> Dict[str, Any]:
     topic_performance: Dict[str, Dict[str, int]] = {}
 
     course_id = "course_all" if payload.course_id in ["all", "course_all"] else payload.course_id
+    flagged_set = set(payload.flagged_ids or [])
 
     for ans in payload.answers:
         q_id = ans["question_id"]
         user_val = str(ans.get("user_answer", "")).strip()
+        is_flagged = q_id in flagged_set
 
         q = conn.execute("""
             SELECT q.*, t.title as topic_title FROM questions q JOIN topics t ON q.topic_id = t.id WHERE q.id = ?
@@ -189,8 +192,10 @@ def submit_mock_exam(payload: SubmitExamRequest) -> Dict[str, Any]:
         if is_corr:
             score += 1.0
             topic_performance[topic_title]["correct"] += 1
-        else:
-            # Add to mistakes notebook
+
+        # Save BOTH failed AND flagged questions to My Mistakes so user can review & resolve them later
+        if (not is_corr) or is_flagged:
+            note_val = user_val if not is_corr else f"{user_val or '(Answered)'} [Flagged for Review]"
             conn.execute("""
                 INSERT INTO my_mistakes (id, question_id, topic_id, course_id, user_last_answer, correct_answer, explanation, mistake_count, is_resolved, last_attempted_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, 1, 0, CURRENT_TIMESTAMP)
@@ -199,7 +204,7 @@ def submit_mock_exam(payload: SubmitExamRequest) -> Dict[str, Any]:
                     mistake_count = mistake_count + 1,
                     is_resolved = 0,
                     last_attempted_at = CURRENT_TIMESTAMP
-            """, (f"mstk_{q_id}", q_id, q["topic_id"], q["course_id"], user_val, q["correct_answer"], q["explanation"]))
+            """, (f"mstk_{q_id}", q_id, q["topic_id"], q["course_id"], note_val, q["correct_answer"], q["explanation"]))
 
         results.append({
             "question_id": q_id,

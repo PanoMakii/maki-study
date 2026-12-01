@@ -114,3 +114,61 @@ def download_topic_pdf(topic_id: str):
         }
     )
 
+
+@router.get("/cram-sheets")
+def list_all_cram_sheets():
+    """Returns high-yield cram sheets (quick summaries + exam focus points) for Practice & CBT Cram Sheet tab."""
+    conn = get_db_connection()
+    rows = conn.execute("""
+        SELECT gl.topic_id, gl.course_id, gl.title, gl.quick_revision_summary, gl.exam_focus_points_json,
+               c.code as course_code, c.title as course_title, t.title as topic_title
+        FROM generated_lessons gl
+        JOIN courses c ON gl.course_id = c.id
+        JOIN topics t ON gl.topic_id = t.id
+        ORDER BY c.code ASC, t.sequence_order ASC
+    """).fetchall()
+
+    # Also include topics without cached lessons yet by synthesizing high-yield bullet snippets from sections
+    cached_topic_ids = {r["topic_id"] for r in rows}
+    other_topics = conn.execute("""
+        SELECT t.id as topic_id, t.course_id, t.title, c.code as course_code, c.title as course_title
+        FROM topics t
+        JOIN courses c ON t.course_id = c.id
+        ORDER BY c.code ASC, t.sequence_order ASC
+    """).fetchall()
+
+    sheets = []
+    for r in rows:
+        sheets.append({
+            "topic_id": r["topic_id"],
+            "course_id": r["course_id"],
+            "course_code": r["course_code"],
+            "course_title": r["course_title"],
+            "title": r["title"],
+            "quick_revision_summary": r["quick_revision_summary"],
+            "exam_focus_points": json.loads(r["exam_focus_points_json"] or "[]"),
+            "is_cached": True,
+        })
+
+    for t in other_topics:
+        if t["topic_id"] in cached_topic_ids:
+            continue
+        secs = conn.execute(
+            "SELECT section_title, content FROM document_sections WHERE topic_id = ? LIMIT 4",
+            (t["topic_id"],),
+        ).fetchall()
+        focus = [f"{s['section_title'] or 'Key Point'}: {s['content'][:160].strip()}..." for s in secs if s["content"]]
+        sheets.append({
+            "topic_id": t["topic_id"],
+            "course_id": t["course_id"],
+            "course_code": t["course_code"],
+            "course_title": t["course_title"],
+            "title": t["title"],
+            "quick_revision_summary": f"Core exam revision guide for {t['title']} ({t['course_code']}). Open this topic in Notebook to expand complete notes or review the source PDF.",
+            "exam_focus_points": focus or [f"Review core definitions, clinical correlations, and mechanisms in {t['title']}."],
+            "is_cached": False,
+        })
+
+    conn.close()
+    return sheets
+

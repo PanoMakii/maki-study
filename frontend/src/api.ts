@@ -58,6 +58,10 @@ export async function resolveMistake(mistakeId: string): Promise<void> {
   await fetch(`${API_BASE}/mistakes/${mistakeId}/resolve`, { method: 'POST' });
 }
 
+export async function unresolveMistake(mistakeId: string): Promise<void> {
+  await fetch(`${API_BASE}/mistakes/${mistakeId}/unresolve`, { method: 'POST' });
+}
+
 export async function fetchStudyPlan(): Promise<{ plan: StudyPlanItem[] }> {
   const res = await fetch(`${API_BASE}/planner`);
   return res.json();
@@ -99,7 +103,8 @@ export async function submitMockExam(
   courseId: string,
   examTitle: string,
   durationMinutes: number,
-  answers: { question_id: string; user_answer: string }[]
+  answers: { question_id: string; user_answer: string }[],
+  flaggedIds: string[] = []
 ): Promise<import('./types').ExamResult> {
   const res = await fetch(`${API_BASE}/exams/submit`, {
     method: 'POST',
@@ -108,7 +113,8 @@ export async function submitMockExam(
       course_id: courseId,
       exam_title: examTitle,
       duration_minutes: durationMinutes,
-      answers
+      answers,
+      flagged_ids: flaggedIds
     })
   });
   return res.json();
@@ -187,5 +193,50 @@ export async function fetchAllDocuments(courseId?: string): Promise<import('./ty
   const params = new URLSearchParams();
   if (courseId && courseId !== 'all') params.append('course_id', courseId);
   const res = await fetch(`${API_BASE}/documents?${params.toString()}`);
+  return res.json();
+}
+
+export async function fetchDocumentText(docId: string): Promise<import('./types').DocumentTextResponse> {
+  const res = await fetch(`${API_BASE}/documents/${docId}/text`);
+  return res.json();
+}
+
+export async function fetchCramSheets(): Promise<import('./types').CramSheet[]> {
+  const res = await fetch(`${API_BASE}/lessons/cram-sheets`);
+  return res.json();
+}
+
+export async function fetchAuthConfig(): Promise<{ google_client_id: string; google_oauth_enabled: boolean }> {
+  const res = await fetch(`${API_BASE}/auth/config`);
+  return res.json();
+}
+
+export async function signInWithGoogle(payload: {
+  credential?: string;
+  email?: string;
+  name?: string;
+  picture?: string;
+}): Promise<{ token: string; user: import('./types').AuthUser; progress: any }> {
+  const res = await fetch(`${API_BASE}/auth/google`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: 'Sign-in failed' }));
+    throw new Error(err.detail || 'Sign-in failed');
+  }
+  return res.json();
+}
+
+export async function syncProgressToCloud(token: string, progress?: any): Promise<{ success: boolean; synced_at?: string }> {
+  const res = await fetch(`${API_BASE}/auth/progress`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`
+    },
+    body: JSON.stringify({ progress: progress || null })
+  });
   return res.json();
 }

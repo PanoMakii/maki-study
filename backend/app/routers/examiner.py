@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel
 from typing import List, Dict, Any, Optional
 from app.database import get_db_connection
@@ -15,7 +15,7 @@ class TurnOralRequest(BaseModel):
     dialogue_history: List[Dict[str, str]]
 
 @router.post("/start")
-def start_oral_exam(payload: StartOralRequest) -> Dict[str, Any]:
+def start_oral_exam(payload: StartOralRequest, x_gemini_key: Optional[str] = Header(default="")) -> Dict[str, Any]:
     conn = get_db_connection()
     topic = conn.execute("""
         SELECT t.*, c.code as course_code, c.title as course_title
@@ -31,7 +31,7 @@ def start_oral_exam(payload: StartOralRequest) -> Dict[str, Any]:
     conn.close()
 
     context = "\n".join([s["content"] for s in sections]) or topic["title"]
-    result = examiner_service.start_oral_exam(topic["course_code"], topic["title"], context)
+    result = examiner_service.start_oral_exam(topic["course_code"], topic["title"], context, custom_api_key=x_gemini_key or "")
     return {
         "topic_id": payload.topic_id,
         "course_code": topic["course_code"],
@@ -40,7 +40,7 @@ def start_oral_exam(payload: StartOralRequest) -> Dict[str, Any]:
     }
 
 @router.post("/turn")
-def submit_oral_turn(payload: TurnOralRequest) -> Dict[str, Any]:
+def submit_oral_turn(payload: TurnOralRequest, x_gemini_key: Optional[str] = Header(default="")) -> Dict[str, Any]:
     conn = get_db_connection()
     topic = conn.execute("""
         SELECT t.*, c.code as course_code
@@ -61,6 +61,7 @@ def submit_oral_turn(payload: TurnOralRequest) -> Dict[str, Any]:
         topic_title=topic["title"],
         dialogue_history=payload.dialogue_history,
         student_answer=payload.student_answer,
-        context=context
+        context=context,
+        custom_api_key=x_gemini_key or ""
     )
     return result

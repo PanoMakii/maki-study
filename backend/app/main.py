@@ -5,7 +5,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
 from app.database import init_database
-from app.routers import courses, topics, lessons, quizzes, mistakes, planner, examiner, exams, notes, diagrams, search, flashcards, spotters, analytics, documents
+from app.routers import courses, topics, lessons, quizzes, mistakes, planner, examiner, exams, notes, diagrams, search, flashcards, spotters, analytics, documents, auth
 
 # Ensure database is created on startup
 init_database()
@@ -45,6 +45,7 @@ app.include_router(flashcards.router)
 app.include_router(spotters.router)
 app.include_router(analytics.router)
 app.include_router(documents.router)
+app.include_router(auth.router)
 
 # Mount Frontend Dist if built
 FRONTEND_DIST = settings.DATA_DIR.parent / "frontend" / "dist"

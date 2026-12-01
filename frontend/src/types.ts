@@ -352,3 +352,30 @@ export interface VaultDocument {
   is_drive_viewable?: boolean;
   stream_url?: string | null;
 }
+
+export interface DocumentTextResponse {
+  document_id: string;
+  file_name: string;
+  file_extension: string;
+  chunks: { label: string; text: string }[];
+  total_chunks: number;
+}
+
+export interface CramSheet {
+  topic_id: string;
+  course_id: string;
+  course_code: string;
+  course_title: string;
+  title: string;
+  quick_revision_summary: string;
+  exam_focus_points: string[];
+  is_cached: boolean;
+}
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  name: string;
+  picture?: string;
+  auth_provider?: string;
+}
