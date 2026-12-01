@@ -337,6 +337,7 @@ export interface VaultDocument {
   file_name: string;
   file_extension: string;
   file_size: number;
+  relative_path?: string;
   course_id?: string;
   course_code?: string;
   course_title?: string;
@@ -345,6 +346,9 @@ export interface VaultDocument {
   google_drive_id?: string;
   drive_view_url?: string | null;
   drive_preview_url?: string | null;
+  drive_download_url?: string | null;
+  drive_folder_url?: string;
   is_pdf: boolean;
+  is_drive_viewable?: boolean;
   stream_url?: string | null;
 }

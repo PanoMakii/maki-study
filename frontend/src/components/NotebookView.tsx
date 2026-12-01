@@ -7,6 +7,7 @@ interface NotebookViewProps {
   lesson: Lesson | null;
   topic: Topic | null;
   loading: boolean;
+  initialMode?: 'notebook' | 'clean' | 'revision' | 'pdf';
   onTakeQuiz: (topicId: string) => void;
   onUpdateStatus: (topicId: string, status: string) => void;
   onOpenExaminer: () => void;
@@ -17,12 +18,13 @@ export const NotebookView: React.FC<NotebookViewProps> = ({
   lesson,
   topic,
   loading,
+  initialMode = 'notebook',
   onTakeQuiz,
   onUpdateStatus,
   onOpenExaminer,
   onChangeTopic
 }) => {
-  const [readingMode, setReadingMode] = useState<'notebook' | 'clean' | 'revision' | 'pdf'>('notebook');
+  const [readingMode, setReadingMode] = useState<'notebook' | 'clean' | 'revision' | 'pdf'>(initialMode);
   const [isBookmarked, setIsBookmarked] = useState(false);
   const [personalNote, setPersonalNote] = useState('');
   const [showNotesDrawer, setShowNotesDrawer] = useState(false);
@@ -30,9 +32,13 @@ export const NotebookView: React.FC<NotebookViewProps> = ({
 
   // PDF & Google Drive Document State
   const [topicDocs, setTopicDocs] = useState<VaultDocument[]>([]);
-  const [allPdfs, setAllPdfs] = useState<VaultDocument[]>([]);
+  const [allDocs, setAllDocs] = useState<VaultDocument[]>([]);
   const [selectedDocId, setSelectedDocId] = useState<string>('summary_pdf');
   const [embedSource, setEmbedSource] = useState<'drive' | 'local'>('drive');
+
+  useEffect(() => {
+    setReadingMode(initialMode);
+  }, [initialMode, lesson?.topic_id]);
 
   useEffect(() => {
     if (lesson?.topic_id) {
@@ -50,20 +56,21 @@ export const NotebookView: React.FC<NotebookViewProps> = ({
         })
         .catch(() => {});
 
-      // 2. Load linked topic documents from Google Drive / vault
+      // 2. Load linked topic documents from Google Drive / vault (PDF, DOCX, PPTX)
       api.fetchTopicDocuments(lesson.topic_id).then(docs => {
-        const pdfDocs = docs.filter(d => d.is_pdf);
-        setTopicDocs(pdfDocs);
-        if (pdfDocs.length > 0) {
-          setSelectedDocId(pdfDocs[0].id);
+        const viewable = docs.filter(d => d.is_pdf || d.is_drive_viewable || Boolean(d.google_drive_id));
+        setTopicDocs(viewable);
+        if (viewable.length > 0) {
+          setSelectedDocId(viewable[0].id);
+          setEmbedSource(viewable[0].google_drive_id ? 'drive' : 'local');
         } else {
           setSelectedDocId('summary_pdf');
         }
       }).catch(() => {});
 
-      // 3. Load all curriculum PDFs for fast switching
+      // 3. Load all curriculum Google Drive files for instant switching
       api.fetchAllDocuments().then(docs => {
-        setAllPdfs(docs.filter(d => d.is_pdf));
+        setAllDocs(docs.filter(d => d.is_pdf || d.is_drive_viewable || Boolean(d.google_drive_id)));
       }).catch(() => {});
     }
   }, [lesson?.topic_id]);
@@ -185,9 +192,15 @@ export const NotebookView: React.FC<NotebookViewProps> = ({
           </button>
 
           <button
-            onClick={handleDownloadPdf}
+            onClick={() => {
+              if (topicDocs.length > 0 || allDocs.length > 0) {
+                setReadingMode('pdf');
+              } else {
+                handleDownloadPdf();
+              }
+            }}
             className="px-3 py-1.5 bg-white border border-[#E2D9C8] hover:bg-stone-50 text-ink-pen text-xs font-semibold rounded-md shadow-xs transition cursor-pointer"
-            title="Download Study PDF"
+            title="Read Original Google Drive PDF / Document"
           >
             <span>PDF</span>
           </button>
@@ -237,41 +250,79 @@ export const NotebookView: React.FC<NotebookViewProps> = ({
       )}
 
       {/* The Physical Notebook Container OR In-App PDF Reader */}
-      {readingMode === 'pdf' ? (
+      {readingMode === 'pdf' ? (() => {
+        const activeDoc =
+          selectedDocId === 'summary_pdf'
+            ? null
+            : topicDocs.find(d => d.id === selectedDocId) || allDocs.find(d => d.id === selectedDocId) || null;
+
+        const iframeSrc =
+          selectedDocId === 'summary_pdf' || !activeDoc
+            ? `/api/lessons/topic/${lesson.topic_id}/pdf#toolbar=1&navpanes=0`
+            : embedSource === 'drive' && activeDoc.google_drive_id
+            ? `https://drive.google.com/file/d/${activeDoc.google_drive_id}/preview`
+            : activeDoc.is_pdf
+            ? `/api/documents/${selectedDocId}/pdf#toolbar=1&navpanes=0`
+            : activeDoc.google_drive_id
+            ? `https://drive.google.com/file/d/${activeDoc.google_drive_id}/preview`
+            : `/api/documents/${selectedDocId}/pdf#toolbar=1&navpanes=0`;
+
+        const fullscreenHref =
+          selectedDocId === 'summary_pdf' || !activeDoc
+            ? `/api/lessons/topic/${lesson.topic_id}/pdf`
+            : activeDoc.drive_view_url && embedSource === 'drive'
+            ? activeDoc.drive_view_url
+            : `/api/documents/${selectedDocId}/pdf`;
+
+        const downloadHref =
+          selectedDocId === 'summary_pdf' || !activeDoc
+            ? `/api/lessons/topic/${lesson.topic_id}/pdf`
+            : activeDoc.drive_download_url && embedSource === 'drive'
+            ? activeDoc.drive_download_url
+            : `/api/documents/${selectedDocId}/pdf?download=true`;
+
+        return (
         <div className="w-full bg-white rounded-2xl border border-[#D5CBB8] shadow-md overflow-hidden flex flex-col">
           <div className="bg-[#FAF6EE] px-4 py-3 border-b border-[#E2D9C8] flex flex-wrap items-center justify-between gap-3">
             {/* Left: Document Selector & Source Toggle */}
             <div className="flex flex-wrap items-center gap-2">
               <select
                 value={selectedDocId}
-                onChange={e => setSelectedDocId(e.target.value)}
+                onChange={e => {
+                  const val = e.target.value;
+                  setSelectedDocId(val);
+                  if (val !== 'summary_pdf') {
+                    const doc = topicDocs.find(d => d.id === val) || allDocs.find(d => d.id === val);
+                    if (doc?.google_drive_id) setEmbedSource('drive');
+                  }
+                }}
                 className="bg-white border border-[#CBD5E1] rounded-lg px-2.5 py-1.5 text-xs font-semibold text-ink-black max-w-xs sm:max-w-md focus:outline-none focus:ring-1 focus:ring-[#8B5A2B] cursor-pointer"
               >
-                <option value="summary_pdf">
-                  Curated Revision Guide: {lesson.title} (PDF)
-                </option>
                 {topicDocs.length > 0 && (
                   <optgroup label="This Topic's Google Drive Files">
                     {topicDocs.map(d => (
                       <option key={d.id} value={d.id}>
-                        Drive PDF: {d.file_name}
+                        Drive {d.file_extension.replace('.', '').toUpperCase()}: {d.file_name}
                       </option>
                     ))}
                   </optgroup>
                 )}
-                {allPdfs.length > 0 && (
-                  <optgroup label="All Curriculum Vault Textbooks & Slides">
-                    {allPdfs.filter(d => !topicDocs.some(td => td.id === d.id)).map(d => (
+                {allDocs.length > 0 && (
+                  <optgroup label="All RADIOGRAPHY Drive Files & Textbooks">
+                    {allDocs.filter(d => !topicDocs.some(td => td.id === d.id)).map(d => (
                       <option key={d.id} value={d.id}>
                         [{d.course_code || 'REF'}] {d.file_name}
                       </option>
                     ))}
                   </optgroup>
                 )}
+                <option value="summary_pdf">
+                  Curated Revision Guide: {lesson.title} (Summary PDF)
+                </option>
               </select>
 
               {/* Source Switcher: Google Drive Cloud Embed vs Local Vault */}
-              {selectedDocId !== 'summary_pdf' && (
+              {activeDoc && activeDoc.is_pdf && (
                 <div className="inline-flex bg-[#EFE6D5] p-0.5 rounded-lg border border-[#E2D9C8] text-[11px]">
                   <button
                     onClick={() => setEmbedSource('drive')}
@@ -300,38 +351,29 @@ export const NotebookView: React.FC<NotebookViewProps> = ({
             </div>
 
             {/* Right: Actions */}
-            <div className="flex items-center gap-2">
-              {/* Direct Google Drive Link if active */}
-              {selectedDocId !== 'summary_pdf' && allPdfs.find(d => d.id === selectedDocId)?.drive_view_url && (
-                <a
-                  href={allPdfs.find(d => d.id === selectedDocId)!.drive_view_url!}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-2.5 py-1.5 bg-white hover:bg-[#FAF6EE] border border-[#CBD5E1] rounded-lg text-xs font-semibold text-ink-pencil hover:text-ink-black flex items-center gap-1 transition"
-                  title="Open directly on Google Drive"
-                >
-                  <ExternalLink className="w-3.5 h-3.5 text-[#8B5A2B]" />
-                  <span>Google Drive ↗</span>
-                </a>
-              )}
+            <div className="flex flex-wrap items-center gap-2">
               <a
-                href={
-                  selectedDocId === 'summary_pdf'
-                    ? `/api/lessons/topic/${lesson.topic_id}/pdf`
-                    : `/api/documents/${selectedDocId}/pdf`
-                }
+                href="https://drive.google.com/drive/folders/1dJwhwoUVx5u75VPvxUPsRxoAdp3Yaw59"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-2.5 py-1.5 bg-white hover:bg-[#FAF6EE] border border-[#CBD5E1] rounded-lg text-xs font-semibold text-ink-pencil hover:text-ink-black flex items-center gap-1 transition"
+                title="Open RADIOGRAPHY Folder on Google Drive"
+              >
+                <ExternalLink className="w-3.5 h-3.5 text-[#8B5A2B]" />
+                <span>Drive Folder</span>
+              </a>
+              <a
+                href={fullscreenHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="px-2.5 py-1.5 bg-white hover:bg-[#FAF6EE] border border-[#CBD5E1] rounded-lg text-xs font-semibold text-ink-pencil hover:text-ink-black flex items-center gap-1 transition"
               >
-                <span>Fullscreen Tab</span>
+                <span>Open Tab</span>
               </a>
               <a
-                href={
-                  selectedDocId === 'summary_pdf'
-                    ? `/api/lessons/topic/${lesson.topic_id}/pdf`
-                    : `/api/documents/${selectedDocId}/pdf`
-                }
+                href={downloadHref}
+                target="_blank"
+                rel="noopener noreferrer"
                 download
                 className="px-3 py-1.5 bg-[#8B5A2B] hover:bg-[#704214] text-white rounded-lg text-xs font-bold flex items-center gap-1.5 transition shadow-xs cursor-pointer"
               >
@@ -341,24 +383,19 @@ export const NotebookView: React.FC<NotebookViewProps> = ({
             </div>
           </div>
 
-          {/* Embedded PDF Viewer Iframe */}
+          {/* Embedded PDF / Drive Document Viewer Iframe */}
           <div className="w-full h-[82vh] bg-stone-100">
             <iframe
               key={`${selectedDocId}_${embedSource}`}
-              src={
-                selectedDocId === 'summary_pdf'
-                  ? `/api/lessons/topic/${lesson.topic_id}/pdf#toolbar=1&navpanes=0`
-                  : embedSource === 'drive' && allPdfs.find(d => d.id === selectedDocId)?.google_drive_id
-                  ? `https://drive.google.com/file/d/${allPdfs.find(d => d.id === selectedDocId)!.google_drive_id}/preview`
-                  : `/api/documents/${selectedDocId}/pdf#toolbar=1&navpanes=0`
-              }
+              src={iframeSrc}
               className="w-full h-full border-none"
-              title="PDF Document Viewer"
+              title="Google Drive Document Viewer"
               allow="autoplay"
             />
           </div>
         </div>
-      ) : (
+        );
+      })() : (
         <div className={`relative flex rounded-xl overflow-hidden border border-[#D5CBB8] shadow-notebook ${
           readingMode === 'clean' ? 'bg-white' : 'notebook-page'
         }`}>

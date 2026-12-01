@@ -185,8 +185,17 @@ def test_full_system():
     assert "MAKI_Study" in res_anki.text
     print(f" [✓] CGPA Forecaster & Anki Export API: Projected CGPA {cgpa_data['cgpa']}/5.00 ({cgpa_data['degree_class']}); Anki deck: {len(res_anki.content):,} bytes")
 
+    # 15. Test Google Drive Documents & RDG 203 Catalog
+    res_docs = client.get("/api/documents")
+    assert res_docs.status_code == 200
+    docs_list = res_docs.json()
+    assert len(docs_list) >= 35, f"Expected >=35 Drive docs, got {len(docs_list)}"
+    rdg203_docs = [d for d in docs_list if d.get("course_id") == "course_rdg203"]
+    assert len(rdg203_docs) >= 5, f"Expected >=5 RDG 203 PDFs, got {len(rdg203_docs)}"
+    print(f" [✓] Google Drive Reader API: {len(docs_list)} Drive documents linked ({len(rdg203_docs)} in RDG 203)")
+
     print("\n==================================================")
-    print("     ALL 14 SUBSYSTEM VERIFICATIONS PASSED!      ")
+    print("     ALL 15 SUBSYSTEM VERIFICATIONS PASSED!      ")
     print("==================================================")
 
 if __name__ == "__main__":

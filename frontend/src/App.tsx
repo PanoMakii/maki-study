@@ -32,6 +32,7 @@ export const App: React.FC = () => {
   const [isExaminerOpen, setIsExaminerOpen] = useState<boolean>(false);
   const [isSearchOpen, setIsSearchOpen] = useState<boolean>(false);
   const [isCgpaOpen, setIsCgpaOpen] = useState<boolean>(false);
+  const [notebookMode, setNotebookMode] = useState<'notebook' | 'clean' | 'revision' | 'pdf'>('notebook');
   const [theme, setTheme] = useState<'parchment' | 'night'>(() => {
     return (localStorage.getItem('maki_theme') as 'parchment' | 'night') || 'parchment';
   });
@@ -95,7 +96,8 @@ export const App: React.FC = () => {
     }
   };
 
-  const handleSelectTopic = async (topicId: string) => {
+  const handleSelectTopic = async (topicId: string, openPdf: boolean = false) => {
+    setNotebookMode(openPdf ? 'pdf' : 'notebook');
     setSelectedTopicId(topicId);
     setLessonLoading(true);
     setCurrentTab('notebook');
@@ -188,6 +190,7 @@ export const App: React.FC = () => {
               lesson={currentLesson}
               topic={currentTopic}
               loading={lessonLoading}
+              initialMode={notebookMode}
               onTakeQuiz={handleTakeQuiz}
               onUpdateStatus={handleUpdateTopicStatus}
               onOpenExaminer={() => setIsExaminerOpen(true)}
@@ -195,9 +198,19 @@ export const App: React.FC = () => {
             />
           ) : (
             <div className="max-w-5xl mx-auto py-6 px-4 space-y-4">
-              <div className="bg-[#FAF6EE] p-5 rounded-2xl border border-[#E2D9C8]">
-                <h2 className="font-handwriting text-3xl font-bold text-ink-black">Study Notebook</h2>
-                <p className="text-xs text-ink-pencil font-sans">Choose any medical radiography discipline and topic below to open its handwritten study notes or read its PDF.</p>
+              <div className="bg-[#FAF6EE] p-5 rounded-2xl border border-[#E2D9C8] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-handwriting text-3xl font-bold text-ink-black">Study Notebook &amp; Drive Library</h2>
+                  <p className="text-xs text-ink-pencil font-sans">Choose any medical radiography discipline below to open handwritten notes or read original Google Drive PDFs directly.</p>
+                </div>
+                <a
+                  href="https://drive.google.com/drive/folders/1dJwhwoUVx5u75VPvxUPsRxoAdp3Yaw59"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3.5 py-2 bg-white hover:bg-[#EFE6D5] border border-[#CBD5E1] rounded-lg text-xs font-bold text-ink-black shrink-0 transition"
+                >
+                  Open Google Drive Folder ↗
+                </a>
               </div>
               <CourseList
                 courses={courses}

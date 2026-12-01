@@ -89,6 +89,14 @@ COURSES_SEED = [
         "color": "#20B2AA"
     },
     {
+        "id": "course_rdg203",
+        "code": "RDG 203",
+        "title": "Radiation Physics & Radiographic Materials",
+        "description": "Physics of ionizing radiation, X-ray production, photon interactions, radiographic equipment, and clinical modules.",
+        "icon": "atom",
+        "color": "#0F766E"
+    },
+    {
         "id": "course_ref",
         "code": "REFERENCE",
         "title": "Core Prescribed Textbooks & Atlas",
@@ -102,8 +110,14 @@ def seed_courses(conn):
     cursor = conn.cursor()
     for c in COURSES_SEED:
         cursor.execute("""
-            INSERT OR REPLACE INTO courses (id, code, title, description, icon, color)
+            INSERT INTO courses (id, code, title, description, icon, color)
             VALUES (?, ?, ?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET
+                code = excluded.code,
+                title = excluded.title,
+                description = excluded.description,
+                icon = excluded.icon,
+                color = excluded.color
         """, (c["id"], c["code"], c["title"], c["description"], c["icon"], c["color"]))
     conn.commit()
     print(f"Seeded {len(COURSES_SEED)} academic courses into database.")
@@ -116,7 +130,7 @@ def match_course(rel_path: str, filename: str) -> str:
         return "course_ana201"
     elif "ana 202" in path_lower or "histolohy" in name_lower or "human cell" in name_lower:
         return "course_ana202"
-    elif "ana 203" in path_lower or "ana_203" in name_lower or "ana203" in name_lower or "embryology" in name_lower:
+    elif "ana 203" in path_lower or "ana_203" in name_lower or "ana203" in name_lower or "embryology" in name_lower or "week 1 development" in name_lower:
         return "course_ana203"
     elif "bch 201" in path_lower or "bch201" in name_lower or "carbohydrate" in name_lower or "cell_biology" in name_lower:
         return "course_bch201"
@@ -130,6 +144,8 @@ def match_course(rel_path: str, filename: str) -> str:
         return "course_rdg201"
     elif "rdg 202" in path_lower or "lcu clinic" in name_lower:
         return "course_rdg202"
+    elif "rdg 203" in path_lower or "rdg 203" in name_lower or "physics of radiation" in name_lower:
+        return "course_rdg203"
     elif "text books" in path_lower or "clark" in name_lower:
         return "course_ref"
     return "course_ref"

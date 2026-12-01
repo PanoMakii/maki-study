@@ -7,7 +7,7 @@ interface CourseListProps {
   selectedCourse: Course | null;
   courseDetail: (Course & { topics: Topic[]; documents: any[] }) | null;
   onSelectCourse: (course: Course) => void;
-  onSelectTopic: (topicId: string) => void;
+  onSelectTopic: (topicId: string, openPdf?: boolean) => void;
 }
 
 export const CourseList: React.FC<CourseListProps> = ({
@@ -143,11 +143,28 @@ export const CourseList: React.FC<CourseListProps> = ({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  <button className="px-3 py-1 bg-[#8B5A2B] text-white text-xs font-semibold rounded-md opacity-0 group-hover:opacity-100 transition shadow-xs">
-                    Read Notes
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onSelectTopic(t.id, true);
+                    }}
+                    className="px-2.5 py-1 bg-[#EFE6D5] hover:bg-[#E2D9C8] text-ink-black text-xs font-semibold rounded-md transition"
+                    title="Open original Google Drive PDF / Document"
+                  >
+                    Read PDF
                   </button>
-                  <ChevronRight className="w-4 h-4 text-ink-pencil group-hover:text-[#8B5A2B]" />
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onSelectTopic(t.id, false);
+                    }}
+                    className="px-2.5 py-1 bg-[#8B5A2B] hover:bg-[#704214] text-white text-xs font-semibold rounded-md transition shadow-xs"
+                  >
+                    Notes
+                  </button>
                 </div>
               </div>
             ))}
